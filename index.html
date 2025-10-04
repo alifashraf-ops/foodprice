@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Simple DSS - Food Spending Predictor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root{--bg:#f6f8fa;--card:#fff;--accent:#0b6cf0;--muted:#6b7280}
     body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial; background:var(--bg); margin:0;padding:32px;color:#111}
@@ -21,6 +22,7 @@
     pre{background:#0f1724;color:#e6eef8;padding:12px;border-radius:8px;overflow:auto}
     footer{margin-top:18px;font-size:13px;color:var(--muted)}
     .small{font-size:13px;color:var(--muted)}
+    canvas{margin-top:16px;max-width:100%;}
   </style>
 </head>
 <body>
@@ -51,6 +53,7 @@
         <div><strong>Predicted food spending:</strong></div>
         <div id="predValue" style="font-size:20px;margin-top:6px"></div>
         <div class="meta" id="modelInfo"></div>
+        <canvas id="predictionChart"></canvas>
       </div>
 
       <div class="meta" style="margin-top:14px">Model used: <strong>Multiple linear regression</strong> (pre-fit). The prediction follows the equation embedded in this page.</div>
@@ -98,17 +101,10 @@ family_coef = 0.7931
   </div>
 
   <script>
-    // Model coefficients (from the regression you provided)
-    const COEFS = {
-      intercept: -1.1183,
-      income: 0.1482,
-      family: 0.7931
-    }
+    const COEFS = { intercept: -1.1183, income: 0.1482, family: 0.7931 }
 
     function predict(income, family){
-      // Basic linear prediction
-      const pred = COEFS.intercept + COEFS.income * income + COEFS.family * family;
-      return pred;
+      return COEFS.intercept + COEFS.income * income + COEFS.family * family;
     }
 
     const incomeInput = document.getElementById('income');
@@ -118,6 +114,7 @@ family_coef = 0.7931
     const predValue = document.getElementById('predValue');
     const modelInfo = document.getElementById('modelInfo');
     const fillSample = document.getElementById('fillSample');
+    let chart;
 
     predictBtn.addEventListener('click', ()=>{
       const income = parseFloat(incomeInput.value);
@@ -130,6 +127,22 @@ family_coef = 0.7931
       predValue.textContent = '$' + p.toFixed(2);
       modelInfo.textContent = `Using: food = ${COEFS.intercept} + ${COEFS.income}*income + ${COEFS.family}*family_size`;
       output.style.display = 'block';
+
+      // Update chart
+      const ctx = document.getElementById('predictionChart').getContext('2d');
+      if(chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Income ($)', 'Family Size', 'Predicted Food ($)'],
+          datasets: [{
+            label: 'Values',
+            data: [income, family, p],
+            backgroundColor: ['#4c9aff','#79c879','#ffb347']
+          }]
+        },
+        options: {responsive:true,plugins:{legend:{display:false}}}
+      });
     });
 
     fillSample.addEventListener('click', ()=>{
